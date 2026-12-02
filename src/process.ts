@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { execFileSync } from "node:child_process";
-import { bootTime } from "./cpu.js";
+import { bootTime } from "./cpu.ts";
 
 let ticksPerSecond: number | undefined;
 

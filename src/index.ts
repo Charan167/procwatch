@@ -1,9 +1,9 @@
 import { parseArgs } from "node:util";
 import { readFile } from "node:fs/promises";
 import { performance } from "node:perf_hooks";
-import { readProcTicks, readTotalTicks, cpuPercent } from "./cpu.js";
-import { formatBytes } from "./memory.js";
-import { getProcessUptime } from "./process.js";
+import { readProcTicks, readTotalTicks, cpuPercent } from "./cpu.ts";
+import { formatBytes } from "./memory.ts";
+import { getProcessUptime } from "./process.ts";
 
 const usage =
   "Usage: node dist/index.js --pid <process_id> [--interval <milliseconds>] [--json] [--count <n>]";
