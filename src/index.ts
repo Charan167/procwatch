@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { performance } from "node:perf_hooks";
 import { readProcTicks, readTotalTicks, cpuPercent } from "./cpu.ts";
 import { formatBytes } from "./memory.ts";
-import { getProcessUptime } from "./process.ts";
+import { getProcessUptime, parseProcStatus } from "./process.ts";
 
 const usage =
   "Usage: node dist/index.js --pid <process_id> [--interval <milliseconds>] [--json] [--count <n>]";
@@ -56,20 +56,14 @@ try {
 
 async function sampleAndPrint() {
   const processInfo = await readFile(`/proc/${pid}/status`, "utf-8");
-  const { Name, State, VmSize, VmRSS, Pid } = Object.fromEntries(
-    processInfo
-      .split("\n")
-      .filter((line) => line.includes(":"))
-      .map((line) => line.split(":").map((s) => s.trim())),
-  );
+  const { name, state, pid: statusPid, vmSizeBytes, rssBytes } =
+    parseProcStatus(processInfo);
 
   const current = {
     proc: await readProcTicks(pid),
     total: await readTotalTicks(),
   };
   const uptimeSec = await getProcessUptime(pid);
-  const vmSizeBytes = parseInt(VmSize, 10) * 1024;
-  const rssBytes = parseInt(VmRSS, 10) * 1024;
   const cpuPct = previous ? cpuPercent(previous, current) : null;
 
   if (json) {
@@ -86,7 +80,7 @@ async function sampleAndPrint() {
   } else {
     const cpu = cpuPct === null ? "N/A" : `${cpuPct.toFixed(1)}%`;
     const line =
-      `PID: ${Pid} | Name: ${Name} | State: ${State}` +
+      `PID: ${statusPid} | Name: ${name} | State: ${state}` +
       ` | Virtual Memory Size: ${formatBytes(vmSizeBytes)} | Resident Set Size: ${formatBytes(rssBytes)}` +
       ` | CPU: ${cpu} | Uptime: ${uptimeSec.toFixed(1)} s`;
     process.stdout.clearLine(0);

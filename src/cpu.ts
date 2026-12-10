@@ -1,22 +1,27 @@
 import { readFile } from "node:fs/promises";
-export async function readProcTicks(pid: number): Promise<number> {
-  const statFilePath = `/proc/${pid}/stat`;
-  const procStatContent = await readFile(statFilePath, { encoding: "utf-8" });
-  const remaining = procStatContent
-    .slice(procStatContent.lastIndexOf(")") + 1)
-    .trim();
-  return (
-    Number(remaining.split(" ")?.[11]) + Number(remaining.split(" ")?.[12])
-  );
+
+export function parseProcStat(text: string) {
+  const nameEnd = text.lastIndexOf(")");
+  if (nameEnd === -1) {
+    throw new Error("Invalid process stat file");
+  }
+
+  const fields = text.slice(nameEnd + 1).trim().split(/\s+/);
+  return {
+    utime: Number(fields[11]),
+    stime: Number(fields[12]),
+    starttime: Number(fields[19]),
+  };
 }
 
-export async function readTotalTicks(): Promise<number> {
-  const statFilePath = `/proc/stat`;
+export async function readProcTicks(pid: number): Promise<number> {
+  const text = await readFile(`/proc/${pid}/stat`, "utf-8");
+  const { utime, stime } = parseProcStat(text);
+  return utime + stime;
+}
 
-  const procStatContent = await readFile(statFilePath, { encoding: "utf-8" });
-  const cpuLine = procStatContent
-    .split("\n")
-    .find((line) => line.startsWith("cpu "));
+export function parseTotalTicks(text: string): number {
+  const cpuLine = text.split("\n").find((line) => line.startsWith("cpu "));
   if (!cpuLine) {
     throw new Error("CPU line not found in /proc/stat");
   }
@@ -27,6 +32,11 @@ export async function readTotalTicks(): Promise<number> {
     .slice(0, 8)
     .map(Number);
   return cpuValues.reduce((sum, value) => sum + value, 0);
+}
+
+export async function readTotalTicks(): Promise<number> {
+  const text = await readFile("/proc/stat", "utf-8");
+  return parseTotalTicks(text);
 }
 
 export function cpuPercent(
@@ -43,14 +53,16 @@ export function cpuPercent(
   return (procDiff / totalDiff) * 100;
 }
 
-export async function bootTime(): Promise<number> {
-  const statFilePath = `/proc/uptime`;
-
-  const bootStatContent = await readFile(statFilePath, { encoding: "utf-8" });
-  const value = bootStatContent.trim().split(/\s+/)[0];
+export function parseSystemUptime(text: string): number {
+  const value = text.trim().split(/\s+/)[0];
   const bootSec = Number(value);
   if (!value || !Number.isFinite(bootSec) || bootSec < 0) {
-    throw new Error(`Invalid system uptime in ${statFilePath}`);
+    throw new Error("Invalid system uptime in /proc/uptime");
   }
   return bootSec;
+}
+
+export async function bootTime(): Promise<number> {
+  const text = await readFile("/proc/uptime", "utf-8");
+  return parseSystemUptime(text);
 }
