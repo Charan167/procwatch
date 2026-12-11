@@ -17,9 +17,11 @@ Native Windows and macOS do not provide the Linux `/proc` files this program rea
 
 ## Quick start
 
-Open Bash in the repository directory and run:
+Clone and build procwatch, then monitor your current Bash shell.
 
 ```bash
+git clone https://github.com/Charan167/procwatch.git
+cd procwatch
 npm ci
 npm run build
 npm start -- --pid "$$"
@@ -29,18 +31,18 @@ npm start -- --pid "$$"
 The `--` after `npm start` forwards the remaining arguments to the program.
 In Bash, `$$` expands to the current shell's PID, giving you a process to inspect.
 
-You can also supply a PID directly:
+To monitor a specific PID at a one-second interval, run this command.
 
 ```bash
-npm start -- --pid 1234
+npm start -- --pid 1234 --interval 1000
 ```
 
 Replace `1234` with a running process's PID. Run `ps -u "$USER"` to list your processes.
 
-An illustrative output looks like this, after npm's script messages:
+This line is the second sample from a live Linux run monitoring an npm process.
 
 ```text
-PID: 1234 | Name: bash | State: S (sleeping) | Virtual Memory Size: 7.81 MiB | Resident Set Size: 3.00 MiB | CPU: 0.0% | Uptime: 121.5 s
+PID: 9042 | Name: npm start --pid | State: S (sleeping) | Virtual Memory Size: 1.07 GiB | Resident Set Size: 64.88 MiB | CPU: 0.0% | Uptime: 2.4 s
 ```
 
 The values depend on your process and machine. The first sample shows `CPU: N/A` because no previous CPU sample exists.
@@ -51,14 +53,15 @@ Each later sample replaces the terminal line and calculates CPU usage from the p
 | Command | Purpose |
 | --- | --- |
 | `npm run build` | Compile the source into `dist/`. |
-| `npm start -- --pid 1234` | Inspect a process using the compiled program. |
+| `npm start -- --pid 1234 --interval 1000` | Inspect a process with a 1,000 ms sampling interval. |
 | `npm run dev -- --pid 1234` | Run TypeScript directly and restart after source changes. |
 | `npm run typecheck` | Check TypeScript without generating files. |
-| `npm test` | Build and run the CLI regression tests. |
+| `npm test` | Run the tests directly from TypeScript using `tsx`. |
 
 Rebuild after changing the source if you use `npm start`.
-Development mode restarts the monitor after source changes. Both development mode and the compiled program sample continuously until stopped.
+Development mode restarts the monitor after source changes. By default, the monitor samples continuously until stopped.
 Use `--pid <PID>` to select a process and optionally `--interval <milliseconds>` to change the sampling interval (default: `1000`).
+Use `--count <n>` with a positive integer to stop after `n` samples. The program reports sampling drift in milliseconds on stderr at the end of the run.
 
 Add `--json` for one JSON object per sample, suitable for piping or saving:
 
@@ -89,7 +92,7 @@ See the [Linux process status reference](https://www.man7.org/linux/man-pages/ma
 | Symptom | What to check |
 | --- | --- |
 | Missing `dist/index.js` | Run `npm run build` before `npm start`. |
-| Usage message | Use `npm start -- --pid 1234`, replacing `1234` with a live PID. |
+| Usage message | Use `npm start -- --pid 1234 --interval 1000`, replacing `1234` with a live PID. |
 | `Process <pid> has exited.` | The process is missing or exited during monitoring. Check the PID with `ps`. |
 | `Permission denied for <pid>.` | Try a process owned by your user; system settings can restrict access to other processes. |
 | `/proc` is unavailable | Run inside Linux with procfs mounted. |
